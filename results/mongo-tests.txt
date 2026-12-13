@@ -1,0 +1,15 @@
+Test queries on the xtra database (1717 MB data, 1420 MB index, 12M events).
+Percona Server for MongoDB 8.0.38-16, tuned with config/mongod.conf.
+
+1. newest backups for host 42: 62 ms
+2. failed chains last 7 days: 86 ms
+3. restore point for chain 7777: 6 ms
+4. error events for backup 123456: 26 ms
+5. write path (job + event): 18 ms
+6. size by engine, 30 days: 98440 ms
+query 1 plan: nReturned=20 keysExamined=39 docsExamined=20 execMs=1
+
+Warm rerun of query 1 and query 6:
+q1 run: 13 ms
+q1 run: 7 ms
+q6 run: 92715 ms
