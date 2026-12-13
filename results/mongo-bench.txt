@@ -1,0 +1,11 @@
+MongoDB benchmark: 8 mongosh workers, one connection each, 45 s per mode.
+Percona Server for MongoDB 8.0.38-16, VM xbm-db-stress (4 vCPU, 8 GB).
+
+workers=8 duration=45s
+read: 37387 ops in 45.0 s with 8 workers = 831 ops/s
+write: 20440 ops in 45.0 s with 8 workers = 454 ops/s
+
+One read operation is the query-1 read: a 40-chain $in on chain_id, a
+taken_at filter for 30 days, a sort on taken_at descending and a limit of 20.
+One write operation is insertOne into backup_jobs plus insertOne into
+job_events, with write concern w:1.
