@@ -61,19 +61,25 @@ web UI that reads and writes single documents (backup list, job log, restore
 point), a scheduler that inserts a few documents every 15 minutes, and bursty
 backup jobs.
 
-| Setting | Value | Why |
-| --- | --- | --- |
-| `storage.wiredTiger.engineConfig.cacheSizeGB` | 3.5 | MongoDB's own rule: 0.5 × (8 − 1) = 3.5 GB. The docs say do not go above this default, because connections, sorts and the filesystem cache need the rest. |
-| `storage.wiredTiger.engineConfig.journalCompressor` | snappy | Journal writes are the latency path; snappy is cheap. |
-| `storage.wiredTiger.collectionConfig.blockCompressor` | snappy | Default, and right for this box: less I/O on a slow virtual disk. |
-| `storage.wiredTiger.indexConfig.prefixCompression` | true | Shorter index keys, fewer index pages to read. |
-| `net.bindIp` | 127.0.0.1 | The UI and the app run on this host. |
-| `net.maxIncomingConnections` | 200 | Far above the app's need, still cheap. |
-| `operationProfiling.mode` / `slowOpThresholdMs` | slowOp / 100 | Logs every operation over 100 ms; the UI queries should be under 10 ms. |
-| `security.authorization` | enabled | SCRAM auth, not an open database. |
-| `security.keyFile` | /etc/mongodb-keyfile | Required with auth on a replica set. |
-| `systemLog.logRotate` | reopen | `logrotate` can move the file without restarting mongod. |
-| `setParameter.diagnosticDataCollectionEnabled` | false | No vendor telemetry from this lab box. |
+Rows marked **(default)** keep the upstream MongoDB 8.0 value, or the value that
+Percona's package already sets. They are listed because a reader should see
+them. Every other row is a change.
+
+| Setting | Value | Default | Why |
+| --- | --- | --- | --- |
+| `storage.wiredTiger.engineConfig.cacheSizeGB` | 3.5 **(default)** | 0.5 × (RAM − 1 GB) = 3.5 | MongoDB's own rule, and the computed default on 8 GB. The docs say do not go above it, because connections, sorts and the filesystem cache need the rest. |
+| `storage.wiredTiger.engineConfig.journalCompressor` | snappy **(default)** | snappy | Journal writes are the latency path; snappy is cheap. |
+| `storage.wiredTiger.collectionConfig.blockCompressor` | snappy **(default)** | snappy | Right for this box: less I/O on a slow virtual disk. |
+| `storage.wiredTiger.indexConfig.prefixCompression` | true **(default)** | true | Shorter index keys, fewer index pages to read. |
+| `net.bindIp` | 127.0.0.1 **(default)** | 127.0.0.1 | The UI and the app run on this host. |
+| `net.maxIncomingConnections` | 200 | 65536 | Far above the app's need, still cheap, and it caps a connection flood. |
+| `operationProfiling.mode` / `slowOpThresholdMs` | slowOp / 100 **(default)** | slowOp / 100 | Logs every operation over 100 ms; the UI queries should be under 10 ms. |
+| `systemLog.logRotate` | reopen | rename | `logrotate` can move the file without restarting mongod. |
+| `security.authorization` | enabled | disabled | SCRAM auth, not an open database. |
+| `security.keyFile` | /etc/mongodb-keyfile | none | Required with auth on a replica set. |
+| `replication.replSetName` | rs0 **(default, package)** | rs0 | Percona sets it. Kept: transactions and change streams need it. |
+| `storage.dbPath`, `systemLog.path`, `net.port` | /var/lib/mongo, /var/log/mongo/mongod.log, 27017 **(default, package)** | same | Package defaults on RHEL, written out so the file is complete. |
+| `setParameter.diagnosticDataCollectionEnabled` | false | true | No vendor telemetry from this lab box. |
 
 Check the result:
 
@@ -101,9 +107,9 @@ mongosh -u admin -p admin --authenticationDatabase admin --eval \
 | `backup_jobs` | 6,000,000 | 107.0 s | 144 + 300 MB |
 | `job_events` | 12,000,000 | 213.8 s | 201 + 962 MB |
 
-Total: **1717 MB of data and 1420 MB of index**, in **5 min 53 s**.
-The events collection is large on indexes: the `{job_id, at}` index alone is
-about 960 MB for 12M documents.
+Total: **1717 MB of data and 1420 MB of index**, in **5 min 53 s**. The events
+collection is large on indexes: the `{job_id, at}` index alone is about 960 MB
+for 12M documents.
 
 ## Test results
 
@@ -190,7 +196,6 @@ results/                             raw output from this VM
   <https://docs.percona.com/percona-server-for-mongodb/8.0/connect.html>
 - Configuration file options:
   <https://www.mongodb.com/docs/v8.0/reference/configuration-options/>
-- WiredTiger cache size rule:
-  <https://www.mongodb.com/docs/v8.0/faq/storage/>
+- WiredTiger cache size rule: <https://www.mongodb.com/docs/v8.0/faq/storage/>
 - Production notes:
   <https://www.mongodb.com/docs/v8.0/administration/production-notes/>
