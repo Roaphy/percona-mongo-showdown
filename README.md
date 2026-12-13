@@ -1,10 +1,43 @@
 # percona-mongo-showdown
 
+[![MongoDB](https://img.shields.io/badge/MongoDB-8.0-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/docs/v8.0/)
+[![Percona](https://img.shields.io/badge/Percona%20Server%20for%20MongoDB-8.0.38-0067B1)](https://docs.percona.com/percona-server-for-mongodb/8.0/)
+[![Platform](https://img.shields.io/badge/platform-Rocky%20Linux%209-FCC624?logo=linux&logoColor=black)](#the-machine)
+[![Replica set](https://img.shields.io/badge/topology-1--node%20replica%20set%20rs0-informational)](#the-machine)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 Percona Server for MongoDB 8.0 on a Rocky Linux 9 VM: install, tuning for the
 xtrachain workload, a dummy-data test, and the numbers it produced.
 
 Everything here was run on the VM `xbm-db-stress` on 2026-12-13, on the cleaned
 box, with the MySQL service stopped so the two engines did not share RAM.
+
+## At a glance
+
+| What | Result |
+| --- | --- |
+| Engine | Percona Server for MongoDB 8.0.38-16 |
+| Box | 4 vCPU, 8 GB RAM, one virtual disk |
+| Test data | 2M backups, 6M jobs, 12M events — 1717 MB data + 1420 MB index |
+| Load time | 5 min 53 s |
+| Read | **831 ops/s** (8 workers, 45 s) |
+| Write | 454 ops/s, one journal commit per operation |
+| UI read (query 1) | **7 ms warm**, index-only plan |
+| 30-day report (query 6) | 92.7 s — the one bad number, see below |
+
+## Contents
+
+- [The machine](#the-machine)
+- [Install](#install)
+- [Tuning](#tuning)
+- [Dummy data](#dummy-data)
+- [Test results](#test-results)
+- [Benchmark](#benchmark)
+- [Troubleshooting](#troubleshooting)
+- [What to change for production](#what-to-change-for-production)
+- [Files](#files)
+- [Sources](#sources)
+- [License](#license)
 
 ## The machine
 
@@ -155,6 +188,28 @@ This is not sysbench or pgbench, so compare it with the other two repos only as
 "same box, same 45 s, 8 clients". The read is heavier than a primary-key point
 read, and each write is two documents with a journal commit at `w:1`.
 
+## Troubleshooting
+
+**Writes fail with `not primary` and `rs.status()` says
+`no replset config has been received`.** The package sets `replSetName: rs0`
+but does not initiate the set. Run `rs.initiate()` and wait for
+`isWritablePrimary`.
+
+**mongod will not start: `security.keyFile is required when authorization is
+enabled with replica sets`.** Create `/etc/mongodb-keyfile` with
+`openssl rand -base64 756`, `chown mongod:mongod`, `chmod 400`.
+
+**`createUser` is refused.** Create the admin user before you set
+`security.authorization: enabled`. The first user goes in through the localhost
+exception.
+
+**dnf stops with HTTP 499.** The psmdb repo file uses plain HTTP. Change it to
+`https://repo.percona.com` and raise `timeout` and `retries` in
+`/etc/dnf/dnf.conf`.
+
+**A report takes 90 s.** Check for `$lookup` in the pipeline. It is a
+per-document loop. Denormalise the field you group by, or pre-aggregate.
+
 ## What to change for production
 
 - **Cache**: leave `cacheSizeGB` at the default 50% of (RAM − 1 GB) unless you
@@ -199,3 +254,17 @@ results/                             raw output from this VM
 - WiredTiger cache size rule: <https://www.mongodb.com/docs/v8.0/faq/storage/>
 - Production notes:
   <https://www.mongodb.com/docs/v8.0/administration/production-notes/>
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+The numbers come from one lab VM with dummy data. Use them as a guide for the
+shape of the workload, not as a guarantee for your hardware.
+
+---
+
+Part of a three-engine test on the same VM:
+[PostgreSQL](https://github.com/Roaphy/percona-pg-showdown) ·
+[MySQL](https://github.com/Roaphy/percona-mysql-showdown) ·
+[MongoDB](https://github.com/Roaphy/percona-mongo-showdown)
