@@ -4,7 +4,7 @@
 [![Percona](https://img.shields.io/badge/Percona%20Server%20for%20MongoDB-8.0.38-0067B1)](https://docs.percona.com/percona-server-for-mongodb/8.0/)
 [![Platform](https://img.shields.io/badge/platform-Rocky%20Linux%209-FCC624?logo=linux&logoColor=black)](#the-machine)
 [![Replica set](https://img.shields.io/badge/topology-1--node%20replica%20set%20rs0-informational)](#the-machine)
-[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
 Percona Server for MongoDB 8.0 on a Rocky Linux 9 VM: install, tuning for the
 xtrachain workload, a dummy-data test, and the numbers it produced.
@@ -257,7 +257,7 @@ results/                             raw output from this VM
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+Apache-2.0 — see [LICENSE](LICENSE).
 
 The numbers come from one lab VM with dummy data. Use them as a guide for the
 shape of the workload, not as a guarantee for your hardware.
