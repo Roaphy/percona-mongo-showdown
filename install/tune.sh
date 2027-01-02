@@ -15,7 +15,7 @@ done
 
 # 1. Percona's package default is a one-node replica set ("rs0"). Without
 #    rs.initiate() the node stays "not primary" and refuses writes.
-if mongosh --quiet --eval 'db.adminCommand({getCmdLineOpts:1}).parsed.replication == null ? "" : db.adminCommand({getCmdLineOpts:1}).parsed.replication.replSetName' 2>/dev/null | grep -q rs0; then
+if repl_set="$(mongosh --quiet --eval 'db.adminCommand({getCmdLineOpts:1}).parsed.replication == null ? "" : db.adminCommand({getCmdLineOpts:1}).parsed.replication.replSetName' 2>/dev/null)" && grep -q rs0 <<<"$repl_set"; then
   mongosh --quiet --eval 'try { rs.initiate({_id: "rs0", members: [{_id: 0, host: "127.0.0.1:27017"}]}) } catch (e) { if (e.codeName !== "AlreadyInitialized") throw e }' >/dev/null 2>&1 || true
   for _ in $(seq 1 60); do
     [ "$(mongosh --quiet --eval 'db.adminCommand({hello:1}).isWritablePrimary' 2>/dev/null)" = "true" ] && break
@@ -24,7 +24,7 @@ if mongosh --quiet --eval 'db.adminCommand({getCmdLineOpts:1}).parsed.replicatio
 fi
 
 # 2. Create the admin user while auth is still off (localhost exception).
-if ! mongosh --quiet --eval 'db.getSiblingDB("admin").getUser("admin")' 2>/dev/null | grep -q admin; then
+if ! admin_user="$(mongosh --quiet --eval 'db.getSiblingDB("admin").getUser("admin")' 2>/dev/null)" || ! grep -q admin <<<"$admin_user"; then
   mongosh --quiet --eval '
     db.getSiblingDB("admin").createUser({
       user: "admin",
