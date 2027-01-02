@@ -29,5 +29,5 @@ fi
 # 4. Start (the package does not start it for you)
 systemctl enable --now mongod
 sleep 5
-mongod --version | head -2
+mongod --version | sed -n '1,2p'
 systemctl is-active mongod
